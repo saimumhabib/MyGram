@@ -9,7 +9,6 @@
 #   workflow_dispatch   build; tick "publish" to also publish a GitHub Release (tag v<CUSTOM_VERSION_NAME>)
 #   push of tag v*      build + publish the release (tag must equal v<CUSTOM_VERSION_NAME>)
 #   pull_request        fast validation only (no Gradle build)
-# Upstream synchronisation is a different workflow (sync-upstream.yml) and never publishes.
 #
 # Secrets (see custom/README.md): KEYSTORE_BASE64, KEYSTORE_PASSWORD, KEY_ALIAS, KEY_PASSWORD,
 #          TG_API_ID, TG_API_HASH, optional GOOGLE_SERVICES_JSON_BASE64.

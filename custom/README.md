@@ -22,7 +22,6 @@ Feature design and limits: [`docs/DESIGN.md`](docs/DESIGN.md).
 | `scripts/verify-apk.sh` | Verify the built APK (signature, version, ABIs, patch present, icon applied) |
 | `scripts/gen-release-notes.sh` | Release notes from `CHANGELOG.md` + version file |
 | `.github/workflows/build-release.yml` | Validate → build → verify → artifacts → (optional) GitHub Release |
-| `.github/workflows/sync-upstream.yml` | Weekly/manual upstream sync, opens a PR |
 
 The custom feature and MyGram branding patches are applied **in the CI workspace only**. The package ID is set separately by changing only `APP_PACKAGE`, preserving upstream version and Gradle settings; your fork branch stays upstream source plus patch files, scripts, and workflows.
 That is why syncing with upstream never conflicts with your features, and a real conflict shows up as a clear patch report.
@@ -43,13 +42,12 @@ That is why syncing with upstream never conflicts with your features, and a real
 | `GOOGLE_SERVICES_JSON_BASE64` | release (required) | Base64 of your Firebase config for `org.saimum.messenger` (push notifications). |
 
    Optional repository **variable** `ICON_REPLACE_ALTERNATES=true` also replaces the six alternative app icons in Settings → Appearance.
-6. For the sync PR: Settings → Actions → General → allow Actions to create pull requests.
 
 ## Everyday use
 
 * **Build a test APK:** Actions → *Build & Release* → Run workflow (publish unticked). Artifacts: APK, sha256, build-info, logs.
 * **Local build:** `scripts/apply-patch.sh && scripts/apply-buildvars.sh && scripts/apply-icon.sh && ./gradlew $(scripts/version.sh gradle-args) :TMessagesProj_App:assembleAfatRelease` (JDK 17, SDK 36, build-tools 36.0.0, NDK 27.2.12479018, CMake 3.22.1).
-* **Follow upstream:** the *Sync upstream* workflow (or `scripts/sync-upstream.sh`) merges upstream into `upstream-sync`, verifies the patch and opens a PR. No APK, no release.
+* **Follow upstream:** run `scripts/sync-upstream.sh` locally; it merges upstream into `upstream-sync` and verifies the patch. No APK, no release.
 * **If the patch conflicts:** download the `patch-conflict-report`, then on a throw-away branch `git apply --3way custom/patches/mygram.patch`, fix the markers, `scripts/regenerate-patch.sh`, `scripts/version.sh patch-bump`, `scripts/check-upstream.sh --record`.
 * **Release:** `scripts/version.sh bump minor` → add a `## [X.Y.Z]` section to `custom/CHANGELOG.md` (must contain *Anti-Unsend*, *Edit History*, *Known issues*) → commit → run the workflow with *publish* ticked, or push tag `vX.Y.Z`. A release needs your own signing key, api_id, a matching tag, notes and a verified APK; otherwise nothing is published.
 

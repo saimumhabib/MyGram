@@ -1,3 +1,19 @@
+## [1.0.7]
+
+### Anti-Unsend
+- No functional change.
+
+### Edit History
+- No functional change.
+
+### Other changes
+- Patch updated for the Telegram 13.3.1 base (patch v10).
+- Removed the Sync upstream workflow.
+- Version bump to 1.0.7.
+
+### Known issues
+- None reported.
+
 ## [1.0.6]
 
 ### Anti-Unsend

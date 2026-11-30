@@ -1,6 +1,146 @@
+diff --git a/TMessagesProj/src/main/AndroidManifest.xml b/TMessagesProj/src/main/AndroidManifest.xml
+index 94f41b5..058a85f 100644
+--- a/TMessagesProj/src/main/AndroidManifest.xml
++++ b/TMessagesProj/src/main/AndroidManifest.xml
+@@ -255,7 +255,7 @@
+             <intent-filter>
+                 <action android:name="android.intent.action.VIEW"/>
+                 <category android:name="android.intent.category.DEFAULT"/>
+-                <data android:mimeType="vnd.android.cursor.item/vnd.org.telegram.messenger.android.profile"/>
++                <data android:mimeType="vnd.android.cursor.item/vnd.org.saimum.messenger.android.profile"/>
+             </intent-filter>
+             <intent-filter>
+                 <action android:name="android.intent.action.VIEW"/>
+@@ -293,7 +293,7 @@
+                 <data android:scheme="tc" />
+             </intent-filter>
+             <intent-filter>
+-                <action android:name="org.telegram.messenger.CREATE_STICKER_PACK"/>
++                <action android:name="org.saimum.messenger.CREATE_STICKER_PACK"/>
+                 <category android:name="android.intent.category.DEFAULT"/>
+                 <data android:mimeType="*/*"/>
+             </intent-filter>
+@@ -311,8 +311,8 @@
+             <intent-filter>
+                 <action android:name="android.intent.action.VIEW"/>
+                 <category android:name="android.intent.category.DEFAULT"/>
+-                <data android:mimeType="vnd.android.cursor.item/vnd.org.telegram.messenger.android.call"/>
+-                <data android:mimeType="vnd.android.cursor.item/vnd.org.telegram.messenger.android.call.video"/>
++                <data android:mimeType="vnd.android.cursor.item/vnd.org.saimum.messenger.android.call"/>
++                <data android:mimeType="vnd.android.cursor.item/vnd.org.saimum.messenger.android.call.video"/>
+             </intent-filter>
+         </activity-alias>
+         <activity
+@@ -424,7 +424,7 @@
+             android:name=".AutoMessageHeardReceiver"
+             android:exported="false">
+             <intent-filter>
+-                <action android:name="org.telegram.messenger.ACTION_MESSAGE_HEARD"/>
++                <action android:name="org.saimum.messenger.ACTION_MESSAGE_HEARD"/>
+             </intent-filter>
+         </receiver>
+ 
+@@ -432,7 +432,7 @@
+             android:name=".CopyCodeReceiver"
+             android:exported="false">
+             <intent-filter>
+-                <action android:name="org.telegram.messenger.ACTION_COPY_CODE"/>
++                <action android:name="org.saimum.messenger.ACTION_COPY_CODE"/>
+             </intent-filter>
+         </receiver>
+ 
+diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/BuildVars.java b/TMessagesProj/src/main/java/org/telegram/messenger/BuildVars.java
+index 96b7196..52ba7e0 100644
+--- a/TMessagesProj/src/main/java/org/telegram/messenger/BuildVars.java
++++ b/TMessagesProj/src/main/java/org/telegram/messenger/BuildVars.java
+@@ -83,7 +83,7 @@ public class BuildVars {
+     private static Boolean betaApp;
+     public static boolean isBetaApp() {
+         if (betaApp == null) {
+-            betaApp = ApplicationLoader.applicationContext != null && "org.telegram.messenger.beta".equals(ApplicationLoader.applicationContext.getPackageName());
++            betaApp = ApplicationLoader.applicationContext != null && "org.saimum.messenger.beta".equals(ApplicationLoader.applicationContext.getPackageName());
+         }
+         return betaApp;
+     }
+diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/ContactsController.java b/TMessagesProj/src/main/java/org/telegram/messenger/ContactsController.java
+index 41ce86e..2786dad 100644
+--- a/TMessagesProj/src/main/java/org/telegram/messenger/ContactsController.java
++++ b/TMessagesProj/src/main/java/org/telegram/messenger/ContactsController.java
+@@ -391,7 +391,7 @@ public class ContactsController extends BaseController {
+         Utilities.globalQueue.postRunnable(() -> {
+             AccountManager am = AccountManager.get(ApplicationLoader.applicationContext);
+             try {
+-                Account[] accounts = am.getAccountsByType("org.telegram.messenger");
++                Account[] accounts = am.getAccountsByType("org.saimum.messenger");
+                 for (int a = 0; a < accounts.length; a++) {
+                     Account acc = accounts[a];
+                     boolean found = false;
+@@ -423,7 +423,7 @@ public class ContactsController extends BaseController {
+                 readContacts();
+                 if (systemAccount == null) {
+                     try {
+-                        systemAccount = new Account("" + getUserConfig().getClientUserId(), "org.telegram.messenger");
++                        systemAccount = new Account("" + getUserConfig().getClientUserId(), "org.saimum.messenger");
+                         am.addAccountExplicitly(systemAccount, "", null);
+                     } catch (Exception ignore) {
+ 
+@@ -437,7 +437,7 @@ public class ContactsController extends BaseController {
+         try {
+             systemAccount = null;
+             AccountManager am = AccountManager.get(ApplicationLoader.applicationContext);
+-            Account[] accounts = am.getAccountsByType("org.telegram.messenger");
++            Account[] accounts = am.getAccountsByType("org.saimum.messenger");
+             for (int a = 0; a < accounts.length; a++) {
+                 Account acc = accounts[a];
+                 boolean found = false;
+@@ -513,7 +513,7 @@ public class ContactsController extends BaseController {
+                 AndroidUtilities.runOnUIThread(() -> {
+                     AccountManager am = AccountManager.get(ApplicationLoader.applicationContext);
+                     try {
+-                        Account[] accounts = am.getAccountsByType("org.telegram.messenger");
++                        Account[] accounts = am.getAccountsByType("org.saimum.messenger");
+                         systemAccount = null;
+                         for (int a = 0; a < accounts.length; a++) {
+                             Account acc = accounts[a];
+@@ -531,7 +531,7 @@ public class ContactsController extends BaseController {
+ 
+                     }
+                     try {
+-                        systemAccount = new Account("" + getUserConfig().getClientUserId(), "org.telegram.messenger");
++                        systemAccount = new Account("" + getUserConfig().getClientUserId(), "org.saimum.messenger");
+                         am.addAccountExplicitly(systemAccount, "", null);
+                     } catch (Exception ignore) {
+ 
+@@ -2353,7 +2353,7 @@ public class ContactsController extends BaseController {
+ 
+         builder = ContentProviderOperation.newInsert(ContactsContract.Data.CONTENT_URI);
+         builder.withValueBackReference(ContactsContract.Data.RAW_CONTACT_ID, rawContactId);
+-        builder.withValue(ContactsContract.Data.MIMETYPE, "vnd.android.cursor.item/vnd.org.telegram.messenger.android.profile");
++        builder.withValue(ContactsContract.Data.MIMETYPE, "vnd.android.cursor.item/vnd.org.saimum.messenger.android.profile");
+         builder.withValue(ContactsContract.Data.DATA1, user.id);
+         builder.withValue(ContactsContract.Data.DATA2, "Telegram Profile");
+         builder.withValue(ContactsContract.Data.DATA3, LocaleController.formatString("ContactShortcutMessage", R.string.ContactShortcutMessage, phoneOrName));
+@@ -2362,7 +2362,7 @@ public class ContactsController extends BaseController {
+ 
+         builder = ContentProviderOperation.newInsert(ContactsContract.Data.CONTENT_URI);
+         builder.withValueBackReference(ContactsContract.Data.RAW_CONTACT_ID, rawContactId);
+-        builder.withValue(ContactsContract.Data.MIMETYPE, "vnd.android.cursor.item/vnd.org.telegram.messenger.android.call");
++        builder.withValue(ContactsContract.Data.MIMETYPE, "vnd.android.cursor.item/vnd.org.saimum.messenger.android.call");
+         builder.withValue(ContactsContract.Data.DATA1, user.id);
+         builder.withValue(ContactsContract.Data.DATA2, "Telegram Voice Call");
+         builder.withValue(ContactsContract.Data.DATA3, LocaleController.formatString("ContactShortcutVoiceCall", R.string.ContactShortcutVoiceCall, phoneOrName));
+@@ -2371,7 +2371,7 @@ public class ContactsController extends BaseController {
+ 
+         builder = ContentProviderOperation.newInsert(ContactsContract.Data.CONTENT_URI);
+         builder.withValueBackReference(ContactsContract.Data.RAW_CONTACT_ID, rawContactId);
+-        builder.withValue(ContactsContract.Data.MIMETYPE, "vnd.android.cursor.item/vnd.org.telegram.messenger.android.call.video");
++        builder.withValue(ContactsContract.Data.MIMETYPE, "vnd.android.cursor.item/vnd.org.saimum.messenger.android.call.video");
+         builder.withValue(ContactsContract.Data.DATA1, user.id);
+         builder.withValue(ContactsContract.Data.DATA2, "Telegram Video Call");
+         builder.withValue(ContactsContract.Data.DATA3, LocaleController.formatString("ContactShortcutVideoCall", R.string.ContactShortcutVideoCall, phoneOrName));
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/CustomHistory.java b/TMessagesProj/src/main/java/org/telegram/messenger/CustomHistory.java
 new file mode 100644
-index 0000000..5f6a854
+index 0000000..89142a0
 --- /dev/null
 +++ b/TMessagesProj/src/main/java/org/telegram/messenger/CustomHistory.java
 @@ -0,0 +1,593 @@
@@ -597,11 +737,24 @@ index 0000000..5f6a854
 +        }
 +    }
 +}
+diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/MediaDataController.java b/TMessagesProj/src/main/java/org/telegram/messenger/MediaDataController.java
+index 230ca60..088de56 100644
+--- a/TMessagesProj/src/main/java/org/telegram/messenger/MediaDataController.java
++++ b/TMessagesProj/src/main/java/org/telegram/messenger/MediaDataController.java
+@@ -133,7 +133,7 @@ public class MediaDataController extends BaseController {
+             SPOILER_PATTERN = Pattern.compile("\\|\\|(.+?)\\|\\|"),
+             STRIKE_PATTERN = Pattern.compile("~~(.+?)~~");
+ 
+-    public static String SHORTCUT_CATEGORY = "org.telegram.messenger.SHORTCUT_SHARE";
++    public static String SHORTCUT_CATEGORY = "org.saimum.messenger.SHORTCUT_SHARE";
+ 
+     private static volatile MediaDataController[] Instance = new MediaDataController[UserConfig.MAX_ACCOUNT_COUNT];
+     private static final Object[] lockObjects = new Object[UserConfig.MAX_ACCOUNT_COUNT];
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/MessageObject.java b/TMessagesProj/src/main/java/org/telegram/messenger/MessageObject.java
-index a9f8c4e..9d1e65b 100644
+index 5129e51..09d8b80 100644
 --- a/TMessagesProj/src/main/java/org/telegram/messenger/MessageObject.java
 +++ b/TMessagesProj/src/main/java/org/telegram/messenger/MessageObject.java
-@@ -8714,6 +8714,7 @@ public class MessageObject {
+@@ -9009,6 +9009,7 @@ public class MessageObject {
              return;
          }
          boolean hasUrls = applyEntities();
@@ -609,7 +762,7 @@ index a9f8c4e..9d1e65b 100644
          boolean noforwards = messageOwner != null && messageOwner.noforwards;
          if (!noforwards) {
              final long dialogId = getDialogId();
-@@ -11656,6 +11657,7 @@ public class MessageObject {
+@@ -11982,6 +11983,7 @@ public class MessageObject {
  
      public boolean canForwardMessage() {
          if (isQuickReply()) return false;
@@ -618,10 +771,10 @@ index a9f8c4e..9d1e65b 100644
          return !(messageOwner instanceof TLRPC.TL_message_secret) && !needDrawBluredPreview() && !isLiveLocation() && type != MessageObject.TYPE_PHONE_CALL && !isSponsored() && !messageOwner.noforwards;
      }
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java b/TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java
-index 91faf80..b429905 100644
+index 053a168..6b080e9 100644
 --- a/TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java
 +++ b/TMessagesProj/src/main/java/org/telegram/messenger/MessagesController.java
-@@ -8278,7 +8278,9 @@ public class MessagesController extends BaseController implements NotificationCe
+@@ -8569,7 +8569,9 @@ public class MessagesController extends BaseController implements NotificationCe
                  Utilities.stageQueue.cancelRunnable(currentDeleteTaskRunnable);
              }
              currentDeleteTaskRunnable = null;
@@ -632,7 +785,7 @@ index 91faf80..b429905 100644
              LongSparseArray<ArrayList<Integer>> taskMedia = currentDeletingTaskMediaMids != null ? currentDeletingTaskMediaMids.clone() : null;
              AndroidUtilities.runOnUIThread(() -> {
                  if (task != null) {
-@@ -8307,7 +8309,7 @@ public class MessagesController extends BaseController implements NotificationCe
+@@ -8598,7 +8600,7 @@ public class MessagesController extends BaseController implements NotificationCe
                      }
                  }
                  Utilities.stageQueue.postRunnable(() -> {
@@ -641,7 +794,7 @@ index 91faf80..b429905 100644
                      currentDeletingTaskTime = 0;
                      currentDeletingTaskMids = null;
                      currentDeletingTaskMediaMids = null;
-@@ -17592,7 +17594,18 @@ public class MessagesController extends BaseController implements NotificationCe
+@@ -17883,7 +17885,18 @@ public class MessagesController extends BaseController implements NotificationCe
          });
      }
  
@@ -661,7 +814,7 @@ index 91faf80..b429905 100644
          getMessagesStorage().getStorageQueue().postRunnable(() -> {
              AndroidUtilities.runOnUIThread(() -> {
                  getNotificationCenter().postNotificationName(NotificationCenter.messagesDeleted, ids, channelId, false);
-@@ -19524,6 +19537,7 @@ public class MessagesController extends BaseController implements NotificationCe
+@@ -19821,6 +19834,7 @@ public class MessagesController extends BaseController implements NotificationCe
                      message.attachPath = "";
                  }
  
@@ -669,7 +822,7 @@ index 91faf80..b429905 100644
                  ImageLoader.saveMessageThumbs(message);
                  AndroidUtilities.runOnUIThread(() -> {
                      getSendMessagesHelper().onMessageEdited(message);
-@@ -21057,6 +21071,7 @@ public class MessagesController extends BaseController implements NotificationCe
+@@ -21371,6 +21385,7 @@ public class MessagesController extends BaseController implements NotificationCe
          LongSparseIntArray markAsReadMessagesOutboxFinal = markAsReadMessagesOutbox;
          LongSparseArray<ArrayList<Integer>> markContentAsReadMessagesFinal = markContentAsReadMessages;
          SparseIntArray markAsReadEncryptedFinal = markAsReadEncrypted;
@@ -678,7 +831,7 @@ index 91faf80..b429905 100644
          LongSparseArray<ArrayList<Integer>> deletedQuickRepliesMessagesFinal = deletedQuickReplyMessages;
          LongSparseArray<ArrayList<Integer>> scheduledDeletedMessagesFinal = scheduledDeletedMessages;
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/MessagesStorage.java b/TMessagesProj/src/main/java/org/telegram/messenger/MessagesStorage.java
-index 98e066e..d0ded3d 100644
+index 6e080ea..ac0a4b3 100644
 --- a/TMessagesProj/src/main/java/org/telegram/messenger/MessagesStorage.java
 +++ b/TMessagesProj/src/main/java/org/telegram/messenger/MessagesStorage.java
 @@ -409,6 +409,7 @@ public class MessagesStorage extends BaseController {
@@ -689,7 +842,7 @@ index 98e066e..d0ded3d 100644
          try {
              openSync.countDown();
          } catch (Throwable ignore) {
-@@ -4746,7 +4747,11 @@ public class MessagesStorage extends BaseController {
+@@ -4931,7 +4932,11 @@ public class MessagesStorage extends BaseController {
                  ArrayList<Pair<Long, Integer>> idsToDelete = new ArrayList<>();
                  ArrayList<TLRPC.Message> messages = new ArrayList<>();
                  ArrayList<TLRPC.Message> changedSavedMessages = null;
@@ -703,7 +856,7 @@ index 98e066e..d0ded3d 100644
                      NativeByteBuffer data = cursor.byteBufferValue(0);
                      if (data != null) {
 diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/NotificationCenter.java b/TMessagesProj/src/main/java/org/telegram/messenger/NotificationCenter.java
-index 544a8e6..b6b72a7 100644
+index 3494b24..9a2a354 100644
 --- a/TMessagesProj/src/main/java/org/telegram/messenger/NotificationCenter.java
 +++ b/TMessagesProj/src/main/java/org/telegram/messenger/NotificationCenter.java
 @@ -42,6 +42,7 @@ public class NotificationCenter {
@@ -714,11 +867,33 @@ index 544a8e6..b6b72a7 100644
      public static final int historyCleared = totalEvents++;
      public static final int messagesRead = totalEvents++;
      public static final int threadMessagesRead = totalEvents++;
+diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/NotificationsController.java b/TMessagesProj/src/main/java/org/telegram/messenger/NotificationsController.java
+index ddf7585..d3a58fb 100644
+--- a/TMessagesProj/src/main/java/org/telegram/messenger/NotificationsController.java
++++ b/TMessagesProj/src/main/java/org/telegram/messenger/NotificationsController.java
+@@ -5622,7 +5622,7 @@ public class NotificationsController extends BaseController implements Notificat
+             }
+             Intent msgHeardIntent = new Intent(ApplicationLoader.applicationContext, AutoMessageHeardReceiver.class);
+             msgHeardIntent.addFlags(Intent.FLAG_INCLUDE_STOPPED_PACKAGES);
+-            msgHeardIntent.setAction("org.telegram.messenger.ACTION_MESSAGE_HEARD");
++            msgHeardIntent.setAction("org.saimum.messenger.ACTION_MESSAGE_HEARD");
+             msgHeardIntent.putExtra("dialog_id", dialogId);
+             msgHeardIntent.putExtra("max_id", maxId);
+             msgHeardIntent.putExtra("currentAccount", currentAccount);
+@@ -5720,7 +5720,7 @@ public class NotificationsController extends BaseController implements Notificat
+             if (copybutton != null) {
+                 Intent copyIntent = new Intent(ApplicationLoader.applicationContext, CopyCodeReceiver.class);
+                 copyIntent.addFlags(Intent.FLAG_INCLUDE_STOPPED_PACKAGES);
+-                copyIntent.setAction("org.telegram.messenger.ACTION_COPY_CODE");
++                copyIntent.setAction("org.saimum.messenger.ACTION_COPY_CODE");
+                 copyIntent.putExtra("text", copyButtonType.copy_text);
+                 PendingIntent copyPendingIntent = PendingIntent.getBroadcast(ApplicationLoader.applicationContext, internalId, copyIntent, PendingIntent.FLAG_MUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+                 NotificationCompat.Action copyAction = new NotificationCompat.Action.Builder(R.drawable.msg_copy, copybutton.text, copyPendingIntent)
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/Cells/ChatMessageCell.java b/TMessagesProj/src/main/java/org/telegram/ui/Cells/ChatMessageCell.java
-index bc0affb..b6ab2a6 100644
+index e04eee2..0d5b154 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/Cells/ChatMessageCell.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/Cells/ChatMessageCell.java
-@@ -103,6 +103,7 @@ import org.telegram.PhoneFormat.PhoneFormat;
+@@ -105,6 +105,7 @@ import org.telegram.PhoneFormat.PhoneFormat;
  import org.telegram.messenger.AccountInstance;
  import org.telegram.messenger.AndroidUtilities;
  import org.telegram.messenger.AppGlobalConfig;
@@ -726,7 +901,7 @@ index bc0affb..b6ab2a6 100644
  import org.telegram.messenger.ApplicationLoader;
  import org.telegram.messenger.BotForumHelper;
  import org.telegram.messenger.BotInlineKeyboard;
-@@ -18520,6 +18521,9 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
+@@ -15676,6 +15677,9 @@ public class ChatMessageCell extends BaseCell implements SeekBar.SeekBarDelegate
          if (currentMessageObject.messageOwner.video_processing_pending) {
              timeString = formatString(R.string.ScheduledTimeApprox, timeString);
          }
@@ -737,18 +912,18 @@ index bc0affb..b6ab2a6 100644
              if (messageObject.messageOwner.via_business_bot_id != 0) {
                  currentTimeString = timeString + ", ";
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
-index 87afb39..a665321 100644
+index baae7b5..b84575a 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/ChatActivity.java
-@@ -140,6 +140,7 @@ import org.telegram.PhoneFormat.PhoneFormat;
+@@ -141,6 +141,7 @@ import androidx.viewpager.widget.ViewPager;
+ import com.google.zxing.common.detector.MathUtils;
+ 
+ import org.telegram.PhoneFormat.PhoneFormat;
++import org.telegram.messenger.CustomHistory;
  import org.telegram.messenger.AccountInstance;
  import org.telegram.messenger.AndroidUtilities;
- import org.telegram.messenger.ApplicationLoader;
-+import org.telegram.messenger.CustomHistory;
- import org.telegram.messenger.BotForumHelper;
- import org.telegram.messenger.BotInlineKeyboard;
- import org.telegram.messenger.BotWebViewVibrationEffect;
-@@ -2994,6 +2995,7 @@ public class ChatActivity extends BaseFragment implements
+ import org.telegram.messenger.AppGlobalConfig;
+@@ -2928,6 +2929,7 @@ public class ChatActivity extends BaseFragment implements
              .add(NotificationCenter.voiceTranscriptionUpdate)
              .add(NotificationCenter.animatedEmojiDocumentLoaded)
              .add(NotificationCenter.replaceMessagesObjects)
@@ -756,7 +931,7 @@ index 87afb39..a665321 100644
              .add(NotificationCenter.notificationsSettingsUpdated)
              .add(NotificationCenter.replyMessagesDidLoad)
              .add(NotificationCenter.didReceivedWebpages)
-@@ -14896,11 +14898,17 @@ public class ChatActivity extends BaseFragment implements
+@@ -15403,11 +15405,17 @@ public class ChatActivity extends BaseFragment implements
      }
  
      public void showFieldPanelForReply(MessageObject messageObjectToReply) {
@@ -774,7 +949,7 @@ index 87afb39..a665321 100644
          showFieldPanel(true, messageObjectToReply, null, null, null, true, 0, quote, false, 0, true);
      }
  
-@@ -23647,6 +23655,11 @@ public class ChatActivity extends BaseFragment implements
+@@ -24278,6 +24286,11 @@ public class ChatActivity extends BaseFragment implements
              doOnIdle(() -> {
                  replaceMessageObjects(messageObjects, loadIndex, false);
              });
@@ -786,7 +961,7 @@ index 87afb39..a665321 100644
          } else if (id == NotificationCenter.notificationsSettingsUpdated) {
              updateTitleIcons();
              if (ChatObject.isChannel(currentChat) || UserObject.isReplyUser(currentUser) || currentUser != null && currentUser.id == UserObject.VERIFY) {
-@@ -31246,6 +31259,17 @@ public class ChatActivity extends BaseFragment implements
+@@ -32007,6 +32020,17 @@ public class ChatActivity extends BaseFragment implements
                  selectedObject = message;
                  selectedObjectGroup = groupedMessages;
                  fillMessageMenu(primaryMessage, icons, items, options);
@@ -804,7 +979,7 @@ index 87afb39..a665321 100644
              }
  
              if (selectedObject != null && selectedObject.isHiddenSensitive() && !selectedObject.isMediaSpoilersRevealed) {
-@@ -33503,7 +33527,7 @@ public class ChatActivity extends BaseFragment implements
+@@ -34281,7 +34305,7 @@ public class ChatActivity extends BaseFragment implements
          } else if (messageObject.caption != null) {
              str.append(messageObject.caption);
          } else {
@@ -813,187 +988,11 @@ index 87afb39..a665321 100644
          }
          return str;
      }
-
-diff --git a/TMessagesProj/src/main/AndroidManifest.xml b/TMessagesProj/src/main/AndroidManifest.xml
-index 303d463..323aca2 100644
---- a/TMessagesProj/src/main/AndroidManifest.xml
-+++ b/TMessagesProj/src/main/AndroidManifest.xml
-@@ -250,7 +250,7 @@
-             <intent-filter>
-                 <action android:name="android.intent.action.VIEW"/>
-                 <category android:name="android.intent.category.DEFAULT"/>
--                <data android:mimeType="vnd.android.cursor.item/vnd.org.telegram.messenger.android.profile"/>
-+                <data android:mimeType="vnd.android.cursor.item/vnd.org.saimum.messenger.android.profile"/>
-             </intent-filter>
-             <intent-filter>
-                 <action android:name="android.intent.action.VIEW"/>
-@@ -288,7 +288,7 @@
-                 <data android:scheme="tc" />
-             </intent-filter>
-             <intent-filter>
--                <action android:name="org.telegram.messenger.CREATE_STICKER_PACK"/>
-+                <action android:name="org.saimum.messenger.CREATE_STICKER_PACK"/>
-                 <category android:name="android.intent.category.DEFAULT"/>
-                 <data android:mimeType="*/*"/>
-             </intent-filter>
-@@ -306,8 +306,8 @@
-             <intent-filter>
-                 <action android:name="android.intent.action.VIEW"/>
-                 <category android:name="android.intent.category.DEFAULT"/>
--                <data android:mimeType="vnd.android.cursor.item/vnd.org.telegram.messenger.android.call"/>
--                <data android:mimeType="vnd.android.cursor.item/vnd.org.telegram.messenger.android.call.video"/>
-+                <data android:mimeType="vnd.android.cursor.item/vnd.org.saimum.messenger.android.call"/>
-+                <data android:mimeType="vnd.android.cursor.item/vnd.org.saimum.messenger.android.call.video"/>
-             </intent-filter>
-         </activity-alias>
-         <activity
-@@ -411,7 +411,7 @@
-             android:name=".AutoMessageHeardReceiver"
-             android:exported="false">
-             <intent-filter>
--                <action android:name="org.telegram.messenger.ACTION_MESSAGE_HEARD"/>
-+                <action android:name="org.saimum.messenger.ACTION_MESSAGE_HEARD"/>
-             </intent-filter>
-         </receiver>
- 
-@@ -419,7 +419,7 @@
-             android:name=".CopyCodeReceiver"
-             android:exported="false">
-             <intent-filter>
--                <action android:name="org.telegram.messenger.ACTION_COPY_CODE"/>
-+                <action android:name="org.saimum.messenger.ACTION_COPY_CODE"/>
-             </intent-filter>
-         </receiver>
- 
-diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/BuildVars.java b/TMessagesProj/src/main/java/org/telegram/messenger/BuildVars.java
-index ca82181..0feef8c 100644
---- a/TMessagesProj/src/main/java/org/telegram/messenger/BuildVars.java
-+++ b/TMessagesProj/src/main/java/org/telegram/messenger/BuildVars.java
-@@ -85,7 +85,7 @@ public class BuildVars {
-     private static Boolean betaApp;
-     public static boolean isBetaApp() {
-         if (betaApp == null) {
--            betaApp = ApplicationLoader.applicationContext != null && "org.telegram.messenger.beta".equals(ApplicationLoader.applicationContext.getPackageName());
-+            betaApp = ApplicationLoader.applicationContext != null && "org.saimum.messenger.beta".equals(ApplicationLoader.applicationContext.getPackageName());
-         }
-         return betaApp;
-     }
-diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/ContactsController.java b/TMessagesProj/src/main/java/org/telegram/messenger/ContactsController.java
-index 41ce86e..2786dad 100644
---- a/TMessagesProj/src/main/java/org/telegram/messenger/ContactsController.java
-+++ b/TMessagesProj/src/main/java/org/telegram/messenger/ContactsController.java
-@@ -391,7 +391,7 @@ public class ContactsController extends BaseController {
-         Utilities.globalQueue.postRunnable(() -> {
-             AccountManager am = AccountManager.get(ApplicationLoader.applicationContext);
-             try {
--                Account[] accounts = am.getAccountsByType("org.telegram.messenger");
-+                Account[] accounts = am.getAccountsByType("org.saimum.messenger");
-                 for (int a = 0; a < accounts.length; a++) {
-                     Account acc = accounts[a];
-                     boolean found = false;
-@@ -423,7 +423,7 @@ public class ContactsController extends BaseController {
-                 readContacts();
-                 if (systemAccount == null) {
-                     try {
--                        systemAccount = new Account("" + getUserConfig().getClientUserId(), "org.telegram.messenger");
-+                        systemAccount = new Account("" + getUserConfig().getClientUserId(), "org.saimum.messenger");
-                         am.addAccountExplicitly(systemAccount, "", null);
-                     } catch (Exception ignore) {
- 
-@@ -437,7 +437,7 @@ public class ContactsController extends BaseController {
-         try {
-             systemAccount = null;
-             AccountManager am = AccountManager.get(ApplicationLoader.applicationContext);
--            Account[] accounts = am.getAccountsByType("org.telegram.messenger");
-+            Account[] accounts = am.getAccountsByType("org.saimum.messenger");
-             for (int a = 0; a < accounts.length; a++) {
-                 Account acc = accounts[a];
-                 boolean found = false;
-@@ -513,7 +513,7 @@ public class ContactsController extends BaseController {
-                 AndroidUtilities.runOnUIThread(() -> {
-                     AccountManager am = AccountManager.get(ApplicationLoader.applicationContext);
-                     try {
--                        Account[] accounts = am.getAccountsByType("org.telegram.messenger");
-+                        Account[] accounts = am.getAccountsByType("org.saimum.messenger");
-                         systemAccount = null;
-                         for (int a = 0; a < accounts.length; a++) {
-                             Account acc = accounts[a];
-@@ -531,7 +531,7 @@ public class ContactsController extends BaseController {
- 
-                     }
-                     try {
--                        systemAccount = new Account("" + getUserConfig().getClientUserId(), "org.telegram.messenger");
-+                        systemAccount = new Account("" + getUserConfig().getClientUserId(), "org.saimum.messenger");
-                         am.addAccountExplicitly(systemAccount, "", null);
-                     } catch (Exception ignore) {
- 
-@@ -2353,7 +2353,7 @@ public class ContactsController extends BaseController {
- 
-         builder = ContentProviderOperation.newInsert(ContactsContract.Data.CONTENT_URI);
-         builder.withValueBackReference(ContactsContract.Data.RAW_CONTACT_ID, rawContactId);
--        builder.withValue(ContactsContract.Data.MIMETYPE, "vnd.android.cursor.item/vnd.org.telegram.messenger.android.profile");
-+        builder.withValue(ContactsContract.Data.MIMETYPE, "vnd.android.cursor.item/vnd.org.saimum.messenger.android.profile");
-         builder.withValue(ContactsContract.Data.DATA1, user.id);
-         builder.withValue(ContactsContract.Data.DATA2, "Telegram Profile");
-         builder.withValue(ContactsContract.Data.DATA3, LocaleController.formatString("ContactShortcutMessage", R.string.ContactShortcutMessage, phoneOrName));
-@@ -2362,7 +2362,7 @@ public class ContactsController extends BaseController {
- 
-         builder = ContentProviderOperation.newInsert(ContactsContract.Data.CONTENT_URI);
-         builder.withValueBackReference(ContactsContract.Data.RAW_CONTACT_ID, rawContactId);
--        builder.withValue(ContactsContract.Data.MIMETYPE, "vnd.android.cursor.item/vnd.org.telegram.messenger.android.call");
-+        builder.withValue(ContactsContract.Data.MIMETYPE, "vnd.android.cursor.item/vnd.org.saimum.messenger.android.call");
-         builder.withValue(ContactsContract.Data.DATA1, user.id);
-         builder.withValue(ContactsContract.Data.DATA2, "Telegram Voice Call");
-         builder.withValue(ContactsContract.Data.DATA3, LocaleController.formatString("ContactShortcutVoiceCall", R.string.ContactShortcutVoiceCall, phoneOrName));
-@@ -2371,7 +2371,7 @@ public class ContactsController extends BaseController {
- 
-         builder = ContentProviderOperation.newInsert(ContactsContract.Data.CONTENT_URI);
-         builder.withValueBackReference(ContactsContract.Data.RAW_CONTACT_ID, rawContactId);
--        builder.withValue(ContactsContract.Data.MIMETYPE, "vnd.android.cursor.item/vnd.org.telegram.messenger.android.call.video");
-+        builder.withValue(ContactsContract.Data.MIMETYPE, "vnd.android.cursor.item/vnd.org.saimum.messenger.android.call.video");
-         builder.withValue(ContactsContract.Data.DATA1, user.id);
-         builder.withValue(ContactsContract.Data.DATA2, "Telegram Video Call");
-         builder.withValue(ContactsContract.Data.DATA3, LocaleController.formatString("ContactShortcutVideoCall", R.string.ContactShortcutVideoCall, phoneOrName));
-diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/MediaDataController.java b/TMessagesProj/src/main/java/org/telegram/messenger/MediaDataController.java
-index a1d74ce..106e11e 100644
---- a/TMessagesProj/src/main/java/org/telegram/messenger/MediaDataController.java
-+++ b/TMessagesProj/src/main/java/org/telegram/messenger/MediaDataController.java
-@@ -132,7 +132,7 @@ public class MediaDataController extends BaseController {
-             SPOILER_PATTERN = Pattern.compile("\\|\\|(.+?)\\|\\|"),
-             STRIKE_PATTERN = Pattern.compile("~~(.+?)~~");
- 
--    public static String SHORTCUT_CATEGORY = "org.telegram.messenger.SHORTCUT_SHARE";
-+    public static String SHORTCUT_CATEGORY = "org.saimum.messenger.SHORTCUT_SHARE";
- 
-     private static volatile MediaDataController[] Instance = new MediaDataController[UserConfig.MAX_ACCOUNT_COUNT];
-     private static final Object[] lockObjects = new Object[UserConfig.MAX_ACCOUNT_COUNT];
-diff --git a/TMessagesProj/src/main/java/org/telegram/messenger/NotificationsController.java b/TMessagesProj/src/main/java/org/telegram/messenger/NotificationsController.java
-index 9881370..68f89a5 100644
---- a/TMessagesProj/src/main/java/org/telegram/messenger/NotificationsController.java
-+++ b/TMessagesProj/src/main/java/org/telegram/messenger/NotificationsController.java
-@@ -5614,7 +5614,7 @@ public class NotificationsController extends BaseController implements Notificat
-             }
-             Intent msgHeardIntent = new Intent(ApplicationLoader.applicationContext, AutoMessageHeardReceiver.class);
-             msgHeardIntent.addFlags(Intent.FLAG_INCLUDE_STOPPED_PACKAGES);
--            msgHeardIntent.setAction("org.telegram.messenger.ACTION_MESSAGE_HEARD");
-+            msgHeardIntent.setAction("org.saimum.messenger.ACTION_MESSAGE_HEARD");
-             msgHeardIntent.putExtra("dialog_id", dialogId);
-             msgHeardIntent.putExtra("max_id", maxId);
-             msgHeardIntent.putExtra("currentAccount", currentAccount);
-@@ -5712,7 +5712,7 @@ public class NotificationsController extends BaseController implements Notificat
-             if (copybutton != null) {
-                 Intent copyIntent = new Intent(ApplicationLoader.applicationContext, CopyCodeReceiver.class);
-                 copyIntent.addFlags(Intent.FLAG_INCLUDE_STOPPED_PACKAGES);
--                copyIntent.setAction("org.telegram.messenger.ACTION_COPY_CODE");
-+                copyIntent.setAction("org.saimum.messenger.ACTION_COPY_CODE");
-                 copyIntent.putExtra("text", copyButtonType.copy_text);
-                 PendingIntent copyPendingIntent = PendingIntent.getBroadcast(ApplicationLoader.applicationContext, internalId, copyIntent, PendingIntent.FLAG_MUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
-                 NotificationCompat.Action copyAction = new NotificationCompat.Action.Builder(R.drawable.msg_copy, copybutton.text, copyPendingIntent)
 diff --git a/TMessagesProj/src/main/java/org/telegram/ui/LaunchActivity.java b/TMessagesProj/src/main/java/org/telegram/ui/LaunchActivity.java
-index def777a..9591e75 100644
+index c961f54..4a050c4 100644
 --- a/TMessagesProj/src/main/java/org/telegram/ui/LaunchActivity.java
 +++ b/TMessagesProj/src/main/java/org/telegram/ui/LaunchActivity.java
-@@ -1782,7 +1782,7 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
+@@ -1796,7 +1796,7 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
                      if (error) {
                          Toast.makeText(this, LocaleController.getString(R.string.UnsupportedContent), Toast.LENGTH_SHORT).show();
                      }
@@ -1002,7 +1001,7 @@ index def777a..9591e75 100644
                      try {
                          importingStickers = intent.getParcelableArrayListExtra(Intent.EXTRA_STREAM);
                          importingStickersEmoji = intent.getStringArrayListExtra("STICKER_EMOJIS");
-@@ -2907,9 +2907,9 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
+@@ -2926,9 +2926,9 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
                                              NotificationCenter.getInstance(intentAccount[0]).postNotificationName(NotificationCenter.closeChats);
                                              push_user_id = userId;
                                              String mimeType = cursor.getString(cursor.getColumnIndex(ContactsContract.Data.MIMETYPE));
@@ -1014,7 +1013,7 @@ index def777a..9591e75 100644
                                                  videoCallUser = true;
                                              }
                                          }
-@@ -2920,7 +2920,7 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
+@@ -2939,7 +2939,7 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
                              }
                          }
                      }
@@ -1023,7 +1022,7 @@ index def777a..9591e75 100644
                      open_settings = 1;
                  } else if (intent.getAction().equals("new_dialog")) {
                      open_new_dialog = 1;
-@@ -7000,7 +7000,7 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
+@@ -7019,7 +7019,7 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
  
      private final int instanceId = System.identityHashCode(this);
  
@@ -1032,7 +1031,7 @@ index def777a..9591e75 100644
      // see Tools/theme_toggle.sh
      private void registerDebugThemeReceiver() {
          debugThemeReceiver = new BroadcastReceiver() {
-@@ -7011,7 +7011,7 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
+@@ -7030,7 +7030,7 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
                  AndroidUtilities.runOnUIThread(() -> debugSetTheme(mode, style));
              }
          };
@@ -1041,6 +1040,20 @@ index def777a..9591e75 100644
          if (Build.VERSION.SDK_INT >= 33) {
              registerReceiver(debugThemeReceiver, filter, Context.RECEIVER_EXPORTED);
          } else {
+diff --git a/TMessagesProj/src/main/res/values/strings.xml b/TMessagesProj/src/main/res/values/strings.xml
+index eed4cde..143b78f 100644
+--- a/TMessagesProj/src/main/res/values/strings.xml
++++ b/TMessagesProj/src/main/res/values/strings.xml
+@@ -1,7 +1,7 @@
+ <?xml version="1.0" encoding="utf-8"?>
+ <resources>
+-    <string name="AppName">Telegram</string>
+-    <string name="AppNameBeta">Telegram Beta</string>
++    <string name="AppName">MyGram</string>
++    <string name="AppNameBeta">MyGram Beta</string>
+     <string name="LanguageName">English</string>
+     <string name="English">English</string>
+     <string name="LanguageNameInEnglish">English</string>
 diff --git a/TMessagesProj/src/main/res/xml/auth.xml b/TMessagesProj/src/main/res/xml/auth.xml
 index 4dc99f2..a5217eb 100644
 --- a/TMessagesProj/src/main/res/xml/auth.xml
@@ -1118,15 +1131,3 @@ index 9e9962e..a3972a6 100644
 \ No newline at end of file
 +    android:accountType="org.saimum.messenger"/>
 \ No newline at end of file
-diff --git a/TMessagesProj/src/main/res/values/strings.xml b/TMessagesProj/src/main/res/values/strings.xml
---- a/TMessagesProj/src/main/res/values/strings.xml
-+++ b/TMessagesProj/src/main/res/values/strings.xml
-@@ -1,6 +1,6 @@
- <?xml version="1.0" encoding="utf-8"?>
- <resources>
--    <string name="AppName">Telegram</string>
--    <string name="AppNameBeta">Telegram Beta</string>
-+    <string name="AppName">MyGram</string>
-+    <string name="AppNameBeta">MyGram Beta</string>
-     <string name="LanguageName">English</string>
-     <string name="English">English</string>

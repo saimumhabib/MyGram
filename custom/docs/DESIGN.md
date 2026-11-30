@@ -72,7 +72,7 @@ Regression: normal delete (own, for everyone), normal edit, send/receive, reply/
 
 ## Phase 3 – repository infrastructure (see `custom/README.md`)
 
-Done: `scripts/` (patch apply + conflict report, patch regeneration, icon generation, build-vars injection, version tooling, upstream check/sync, APK verification, release notes), `custom/version.properties`, `custom/CHANGELOG.md`, `.github/workflows/build-release.yml` (validate → build → verify → artifacts → optional release) and `sync-upstream.yml` (never publishes).
+Done: `scripts/` (patch apply + conflict report, patch regeneration, icon generation, build-vars injection, version tooling, upstream check/sync, APK verification, release notes), `custom/version.properties`, `custom/CHANGELOG.md`, `.github/workflows/build-release.yml` (validate → build → verify → artifacts → optional release).
 
 Still open:
 * `tg-icon.png` is not in the zip – you must supply it.
