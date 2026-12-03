@@ -5,8 +5,9 @@
 #
 # Header (version, upstream version/commit, patch version, build date) comes from
 # custom/version.properties; the body is the matching "## [X.Y.Z]" section of
-# custom/CHANGELOG.md. Fails if the section is missing/empty or lacks one of the
-# required headings, so an incomplete release can never be published.
+# custom/CHANGELOG.md. The changelog is OPTIONAL: if the file or the section is
+# missing/empty, the release notes contain only the header table. A section that
+# lacks one of the usual headings only produces a warning.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -26,7 +27,6 @@ die() { echo "gen-release-notes: $*" >&2; exit 1; }
 prop() { grep -E "^$1=" "$PROPS" | tail -n1 | cut -d= -f2- | tr -d '\r' || true; }
 
 [ -f "$PROPS" ] || die "missing $PROPS"
-[ -f "$CHANGELOG" ] || die "missing $CHANGELOG"
 "$ROOT/scripts/version.sh" check >/dev/null
 
 VER="$(prop CUSTOM_VERSION_NAME)"
@@ -36,15 +36,21 @@ UP_NAME="$(prop UPSTREAM_VERSION_NAME)"; UP_CODE="$(prop UPSTREAM_VERSION_CODE)"
 UP_COMMIT="$(prop UPSTREAM_COMMIT)"; PATCH_V="$(prop CUSTOM_PATCH_VERSION)"; PATCH_BASE="$(prop PATCH_BASE_COMMIT)"
 [ -n "$UP_COMMIT" ] || die "UPSTREAM_COMMIT is empty - run scripts/check-upstream.sh --record"
 
-BODY="$(awk -v ver="$VER" '
-  /^## \[/ { if (p) exit; if (index($0, "## [" ver "]") == 1) { p = 1; next } }
-  p { print }
-' "$CHANGELOG")"
-[ -n "$(printf '%s' "$BODY" | tr -d '[:space:]')" ] || die "no (or empty) section '## [$VER]' in custom/CHANGELOG.md"
-
-for heading in "### Anti-Unsend" "### Edit History" "### Known issues"; do
-  printf '%s\n' "$BODY" | grep -qxF "$heading" || die "section [$VER] is missing the required heading '$heading'"
-done
+BODY=""
+if [ -f "$CHANGELOG" ]; then
+  BODY="$(awk -v ver="$VER" '
+    /^## \[/ { if (p) exit; if (index($0, "## [" ver "]") == 1) { p = 1; next } }
+    p { print }
+  ' "$CHANGELOG")"
+fi
+if [ -z "$(printf '%s' "$BODY" | tr -d '[:space:]')" ]; then
+  BODY=""
+  echo "gen-release-notes: no changelog section '## [$VER]' - release notes will contain only the version table." >&2
+else
+  for heading in "### Anti-Unsend" "### Edit History" "### Known issues"; do
+    printf '%s\n' "$BODY" | grep -qxF "$heading" || echo "gen-release-notes: warning: section [$VER] has no '$heading' heading." >&2
+  done
+fi
 
 NOTES="# Telegram Custom $VER
 

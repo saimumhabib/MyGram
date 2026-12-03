@@ -10,17 +10,17 @@ Feature design and limits: [`docs/DESIGN.md`](docs/DESIGN.md).
 |---|---|
 | `custom/patches/mygram.patch` | Combined MyGram package identity, branding, and custom feature changes |
 | `custom/version.properties` | Custom version name/code, patch version, upstream version + commit |
-| `custom/CHANGELOG.md` | Source of the release notes (one `## [X.Y.Z]` section per release) |
+| `custom/CHANGELOG.md` | Optional source of the release notes (one `## [X.Y.Z]` section per release; a release without a section is fine) |
 | `tg-icon.png` (repo root, you provide) | Source of the launcher icon, never modified by any script |
 | `scripts/apply-patch.sh` | Apply / check the patch and set only `APP_PACKAGE` in `gradle.properties`; on conflict writes `build-reports/patch-conflict-report.md` and stops |
 | `scripts/regenerate-patch.sh` | Rebuild the patch after you resolved a conflict |
 | `scripts/apply-icon.sh` (+ `icon_gen.py`) | Generate and install all icon resources into the build workspace |
 | `scripts/apply-buildvars.sh` | Inject **your** `api_id` / `api_hash` (secrets) into `BuildVars.java` |
-| `scripts/version.sh` | Read / validate / bump the custom version, print Gradle `-P` overrides |
+| `scripts/version.sh` | Read / validate / bump / set the custom version, print Gradle `-P` overrides |
 | `scripts/check-upstream.sh` | Verify (or `--record`) the upstream commit the fork is based on |
 | `scripts/sync-upstream.sh` | Merge upstream into branch `upstream-sync`, re-check patch + icon (never publishes) |
 | `scripts/verify-apk.sh` | Verify the built APK (signature, version, ABIs, patch present, icon applied) |
-| `scripts/gen-release-notes.sh` | Release notes from `CHANGELOG.md` + version file |
+| `scripts/gen-release-notes.sh` | Release notes: version table + the `CHANGELOG.md` section if there is one |
 | `.github/workflows/build-release.yml` | Validate → build → verify → artifacts → (optional) GitHub Release |
 
 The custom feature and MyGram branding patches are applied **in the CI workspace only**. The package ID is set separately by changing only `APP_PACKAGE`, preserving upstream version and Gradle settings; your fork branch stays upstream source plus patch files, scripts, and workflows.
@@ -45,11 +45,12 @@ That is why syncing with upstream never conflicts with your features, and a real
 
 ## Everyday use
 
-* **Build a test APK:** Actions → *Build & Release* → Run workflow (publish unticked). Artifacts: APK, sha256, build-info, logs.
+* **Build a test APK:** Actions → *Build & Release* → Run workflow (publish unticked; optionally enter a *version*). Artifacts: APK, sha256, build-info, logs.
 * **Local build:** `scripts/apply-patch.sh && scripts/apply-buildvars.sh && scripts/apply-icon.sh && ./gradlew $(scripts/version.sh gradle-args) :TMessagesProj_App:assembleAfatRelease` (JDK 17, SDK 36, build-tools 36.0.0, NDK 27.2.12479018, CMake 3.22.1).
 * **Follow upstream:** run `scripts/sync-upstream.sh` locally; it merges upstream into `upstream-sync` and verifies the patch. No APK, no release.
 * **If the patch conflicts:** download the `patch-conflict-report`, then on a throw-away branch `git apply --3way custom/patches/mygram.patch`, fix the markers, `scripts/regenerate-patch.sh`, `scripts/version.sh patch-bump`, `scripts/check-upstream.sh --record`.
-* **Release:** `scripts/version.sh bump minor` → add a `## [X.Y.Z]` section to `custom/CHANGELOG.md` (must contain *Anti-Unsend*, *Edit History*, *Known issues*) → commit → run the workflow with *publish* ticked, or push tag `vX.Y.Z`. A release needs your own signing key, api_id, a matching tag, notes and a verified APK; otherwise nothing is published.
+* **Release:** Actions → *Build & Release* → Run workflow → enter **version** (`X.Y.Z`, e.g. `1.0.8`) and tick **publish**. That version becomes the app version and the release tag `v1.0.8`; the versionCode is derived (`(MAJOR-1)*10000 + MINOR*100 + PATCH`, so 1.0.8 → 8). Nothing has to be edited or committed first. Pushing a tag `vX.Y.Z` does the same (version = tag). Leaving *version* empty uses `CUSTOM_VERSION_NAME` from `custom/version.properties`. A release needs your own signing key, api_id and a verified APK, and the tag must not exist yet; otherwise nothing is published.
+* **Changelog (optional):** if `custom/CHANGELOG.md` has a `## [X.Y.Z]` section for the released version it becomes the release notes body; if not, the release just carries the APK, its sha256 and a short version table.
 
 ## Decisions that are yours
 

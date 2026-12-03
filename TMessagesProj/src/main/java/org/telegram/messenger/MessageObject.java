@@ -4350,7 +4350,7 @@ public class MessageObject {
             return false;
         }
         final TLRPC.TL_messageMediaToDo todo = (TLRPC.TL_messageMediaToDo) m;
-        if (todo.todo.list.size() >= MessagesController.getInstance(currentAccount).todoItemsMax) {
+        if (todo.todo.list.size() >= MessagesController.getInstance(currentAccount).config.todoItemsMax.get()) {
             return false;
         }
         return isOutOwner() || todo.todo.others_can_complete && todo.todo.others_can_append;
@@ -6405,8 +6405,9 @@ public class MessageObject {
     public static CharSequence formatRichMessage(TL_iv.RichMessage richMessage, boolean isOut, boolean photoViewer, int maxLength) {
         final SpannableStringBuilder out = new SpannableStringBuilder();
         if (richMessage != null) {
-            for (int i = 0 ; i < richMessage.blocks.size(); ++i) {
-                final TL_iv.PageBlock block = richMessage.blocks.get(i);
+            final ArrayList<TL_iv.PageBlock> blocks = TL_iv.pageBlockGroup.unwrap(richMessage.blocks);
+            for (int i = 0 ; i < blocks.size(); ++i) {
+                final TL_iv.PageBlock block = blocks.get(i);
                 if (i > 0) out.append("  ");
                 formatRichBlock(block, isOut, photoViewer, maxLength, out, richMessage);
                 if (out.length() >= maxLength) {
@@ -8916,6 +8917,10 @@ public class MessageObject {
     }
 
     public static StaticLayout makeStaticLayout(CharSequence text_, TextPaint paint, int width, float lineSpacingMult, float lineSpacingAdd, boolean dontIncludePad, Layout.Alignment alignment) {
+        return makeStaticLayout(text_, paint, width, lineSpacingMult, lineSpacingAdd, dontIncludePad, alignment, false);
+    }
+
+    public static StaticLayout makeStaticLayout(CharSequence text_, TextPaint paint, int width, float lineSpacingMult, float lineSpacingAdd, boolean dontIncludePad, Layout.Alignment alignment, boolean simpleBreak) {
         if (width <= 0) width = 1;
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
             final CharSequence text = /* Build.VERSION.SDK_INT >= Build.VERSION_CODES.P ?
@@ -8924,7 +8929,7 @@ public class MessageObject {
             StaticLayout.Builder builder =
                     StaticLayout.Builder.obtain(text, 0, text.length(), paint, width)
                             .setLineSpacing(lineSpacingAdd, lineSpacingMult)
-                            .setBreakStrategy(StaticLayout.BREAK_STRATEGY_HIGH_QUALITY)
+                            .setBreakStrategy(simpleBreak ? StaticLayout.BREAK_STRATEGY_SIMPLE : StaticLayout.BREAK_STRATEGY_HIGH_QUALITY)
                             .setHyphenationFrequency(StaticLayout.HYPHENATION_FREQUENCY_NONE)
                             .setAlignment(alignment);
             if (dontIncludePad) {
@@ -9009,6 +9014,7 @@ public class MessageObject {
             return;
         }
         boolean hasUrls = applyEntities();
+        messageText = CustomHistory.withEditHistory(this, messageText); // CUSTOM: Edit History
         boolean noforwards = messageOwner != null && messageOwner.noforwards;
         if (!noforwards) {
             final long dialogId = getDialogId();
@@ -9545,9 +9551,10 @@ public class MessageObject {
                 width -= AndroidUtilities.dp(15);
             }
 
+            final boolean simpleBreak = messageObject != null && messageObject.isVoiceTranscriptionOpen();
             int textLayoutOriginalWidth;
             try {
-                textLayout = makeStaticLayout(text, textPaint, textLayoutOriginalWidth = width, 1f, 0f, false);
+                textLayout = makeStaticLayout(text, textPaint, textLayoutOriginalWidth = width, 1f, 0f, false, Layout.Alignment.ALIGN_NORMAL, simpleBreak);
             } catch (Exception e) {
                 FileLog.e(e);
                 return;
@@ -10887,7 +10894,7 @@ public class MessageObject {
 
     public static TLRPC.Document findVideo(TL_iv.RichMessage rich_message) {
         if (rich_message == null) return null;
-        return findVideo(rich_message.blocks, rich_message);
+        return findVideo(TL_iv.pageBlockGroup.unwrap(rich_message.blocks), rich_message);
     }
     public static TLRPC.Document findVideo(ArrayList<TL_iv.PageBlock> blocks, TL_iv.RichMessage rich_message) {
         if (blocks == null || rich_message == null) return null;
@@ -10905,7 +10912,7 @@ public class MessageObject {
 
     public static TLRPC.Document findAudio(TL_iv.RichMessage rich_message) {
         if (rich_message == null) return null;
-        return findAudio(rich_message.blocks, rich_message);
+        return findAudio(TL_iv.pageBlockGroup.unwrap(rich_message.blocks), rich_message);
     }
     public static TLRPC.Document findAudio(ArrayList<TL_iv.PageBlock> blocks, TL_iv.RichMessage rich_message) {
         if (blocks == null || rich_message == null) return null;
@@ -10923,7 +10930,7 @@ public class MessageObject {
 
     public static TLRPC.Photo findPhoto(TL_iv.RichMessage rich_message) {
         if (rich_message == null) return null;
-        return findPhoto(rich_message.blocks, rich_message);
+        return findPhoto(TL_iv.pageBlockGroup.unwrap(rich_message.blocks), rich_message);
     }
     public static TLRPC.Photo findPhoto(ArrayList<TL_iv.PageBlock> blocks, TL_iv.RichMessage rich_message) {
         if (blocks == null || rich_message == null) return null;
@@ -11982,6 +11989,7 @@ public class MessageObject {
 
     public boolean canForwardMessage() {
         if (isQuickReply()) return false;
+        if (CustomHistory.isUnsent(this)) return false; // CUSTOM: retained message is a local record
         if (type == TYPE_GIFT_STARS || type == TYPE_GIFT_THEME_UPDATE || type == TYPE_SUGGEST_BIRTHDAY || type == TYPE_GIFT_OFFER || type == TYPE_SHARING_OFFER || type == TYPE_COMMUNITY_CHANGED) return false;
         return !(messageOwner instanceof TLRPC.TL_message_secret) && !needDrawBluredPreview() && !isLiveLocation() && type != MessageObject.TYPE_PHONE_CALL && !isSponsored() && !messageOwner.noforwards;
     }
@@ -12882,7 +12890,7 @@ public class MessageObject {
 
     public boolean probablyRingtone() {
         if (isVoiceOnce()) return false;
-        if (getDocument() != null && RingtoneDataStore.ringtoneSupportedMimeType.contains(getDocument().mime_type) && getDocument().size < MessagesController.getInstance(currentAccount).ringtoneSizeMax * 2) {
+        if (getDocument() != null && RingtoneDataStore.ringtoneSupportedMimeType.contains(getDocument().mime_type) && getDocument().size < MessagesController.getInstance(currentAccount).config.ringtoneSizeMax.get() * 2) {
             for (int a = 0; a < getDocument().attributes.size(); a++) {
                 TLRPC.DocumentAttribute attribute = getDocument().attributes.get(a);
                 if (attribute instanceof TLRPC.TL_documentAttributeAudio) {

@@ -6,6 +6,9 @@
 #   scripts/version.sh gradle-args              print -P overrides for Gradle
 #   scripts/version.sh apk-version-code         print the final APK versionCode (afat)
 #   scripts/version.sh bump major|minor|patch   bump name + code (code += 1)
+#   scripts/version.sh set X.Y.Z [CODE]         set name (+ code); without CODE it is derived from the
+#                                               version, counted from 1.0.0: (MAJOR-1)*10000 + MINOR*100 + PATCH
+#                                               (1.0.7 -> 7 as before, 1.0.8 -> 8, 1.1.0 -> 100, 2.0.0 -> 10000)
 #   scripts/version.sh patch-bump               CUSTOM_PATCH_VERSION += 1
 set -euo pipefail
 
@@ -65,6 +68,23 @@ case "$cmd" in
   patch-bump)
     set_key CUSTOM_PATCH_VERSION "$(( $(get CUSTOM_PATCH_VERSION) + 1 ))"
     check ;;
+  set)
+    [ $# -ge 1 ] && [ $# -le 2 ] || die "usage: set X.Y.Z [CODE]"
+    NEW="${1#v}"   # a leading 'v' (tag style) is accepted
+    [[ "$NEW" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]] \
+      || die "version '$1' is not X.Y.Z (digits only, e.g. 1.0.8)"
+    if [ $# -eq 2 ]; then
+      NEWCODE="$2"
+    else
+      IFS=. read -r MA MI PA <<< "$NEW"
+      [ "$MA" -ge 1 ] || die "cannot derive a version code for '$NEW' (major must be >= 1); pass the code explicitly: set $NEW CODE"
+      [ "$MI" -le 99 ] && [ "$PA" -le 99 ] || die "minor and patch must be <= 99 to derive the version code from '$NEW'"
+      NEWCODE=$(( (MA - 1) * 10000 + MI * 100 + PA ))
+      [ "$NEWCODE" -ge 1 ] || die "version '$NEW' gives version code 0; use 1.0.1 or higher, or pass the code explicitly"
+    fi
+    set_key CUSTOM_VERSION_NAME "$NEW"
+    set_key CUSTOM_VERSION_CODE "$NEWCODE"
+    check ;;
   *)
-    die "usage: $0 get KEY | check | gradle-args | apk-version-code | bump major|minor|patch | patch-bump" ;;
+    die "usage: $0 get KEY | check | gradle-args | apk-version-code | bump major|minor|patch | set X.Y.Z [CODE] | patch-bump" ;;
 esac

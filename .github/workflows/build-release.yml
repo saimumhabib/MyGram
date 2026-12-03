@@ -6,9 +6,16 @@
 #           [-> GitHub Release, only for an intentional release].
 #
 # Triggers
-#   workflow_dispatch   build; tick "publish" to also publish a GitHub Release (tag v<CUSTOM_VERSION_NAME>)
-#   push of tag v*      build + publish the release (tag must equal v<CUSTOM_VERSION_NAME>)
+#   workflow_dispatch   build; enter "version" (X.Y.Z) and tick "publish" to also publish a GitHub Release
+#                       tagged v<version>. Empty "version" = CUSTOM_VERSION_NAME from custom/version.properties.
+#   push of tag v*      build + publish the release; the app version is taken from the tag (v1.0.8 -> 1.0.8)
 #   pull_request        fast validation only (no Gradle build)
+#
+# Version: the version given to the workflow (input or tag) is applied to custom/version.properties inside
+#          the CI checkout only (nothing is committed), so no file has to be edited before a release.
+#          The versionCode is derived: (MAJOR-1)*10000 + MINOR*100 + PATCH, so 1.0.8 -> 8 (see scripts/version.sh set).
+# Changelog: optional. custom/CHANGELOG.md is used for the release notes only if it has a "## [<version>]"
+#          section; otherwise the release contains just the APK, its checksum and a short version table.
 #
 # Secrets (see custom/README.md): KEYSTORE_BASE64, KEYSTORE_PASSWORD, KEY_ALIAS, KEY_PASSWORD,
 #          TG_API_ID, TG_API_HASH, optional GOOGLE_SERVICES_JSON_BASE64.
@@ -18,8 +25,13 @@ name: Build & Release
 on:
   workflow_dispatch:
     inputs:
+      version:
+        description: "App version X.Y.Z (e.g. 1.0.8) - used as the app version and the release tag v<version>. Empty = CUSTOM_VERSION_NAME from custom/version.properties"
+        type: string
+        required: false
+        default: ""
       publish:
-        description: "Publish a GitHub Release v<CUSTOM_VERSION_NAME> after a successful build"
+        description: "Publish a GitHub Release v<version> after a successful build"
         type: boolean
         default: false
   push:
@@ -50,6 +62,7 @@ jobs:
     outputs:
       is_release: ${{ steps.mode.outputs.is_release }}
       version: ${{ steps.ver.outputs.version }}
+      code: ${{ steps.ver.outputs.code }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -81,18 +94,29 @@ jobs:
         env:
           REF: ${{ github.ref }}
           REF_NAME: ${{ github.ref_name }}
+          INPUT_VERSION: ${{ inputs.version }}
           IS_RELEASE: ${{ steps.mode.outputs.is_release }}
           EVENT: ${{ github.event_name }}
         run: |
+          # Version source: pushed tag > "version" input > custom/version.properties
+          REQ=""
+          if [[ "$REF" == refs/tags/v* ]]; then
+            REQ="${REF_NAME#v}"
+          elif [ "$EVENT" = "workflow_dispatch" ] && [ -n "${INPUT_VERSION// /}" ]; then
+            REQ="${INPUT_VERSION// /}"
+            REQ="${REQ#v}"
+          fi
+          if [ -n "$REQ" ]; then
+            ./scripts/version.sh set "$REQ" || { echo "::error::invalid version '$REQ' - use X.Y.Z, for example 1.0.8"; exit 1; }
+          fi
           ./scripts/version.sh check
           VER="$(./scripts/version.sh get CUSTOM_VERSION_NAME)"
+          CODE="$(./scripts/version.sh get CUSTOM_VERSION_CODE)"
           echo "version=$VER" >> "$GITHUB_OUTPUT"
-          if [[ "$REF" == refs/tags/* ]] && [ "$REF_NAME" != "v$VER" ]; then
-            echo "::error::tag '$REF_NAME' does not match CUSTOM_VERSION_NAME 'v$VER' in custom/version.properties"
-            exit 1
-          fi
+          echo "code=$CODE" >> "$GITHUB_OUTPUT"
+          echo "Building version $VER (versionCode $CODE), release tag v$VER"
           if [ "$IS_RELEASE" = "true" ] && [ "$EVENT" = "workflow_dispatch" ] && git rev-parse -q --verify "refs/tags/v$VER" >/dev/null; then
-            echo "::error::tag v$VER already exists - bump the version (scripts/version.sh bump ...) before releasing again"
+            echo "::error::tag v$VER already exists - enter a new version in the 'version' input"
             exit 1
           fi
 
@@ -136,10 +160,14 @@ jobs:
     env:
       IS_RELEASE: ${{ needs.validate.outputs.is_release }}
       CUSTOM_VERSION: ${{ needs.validate.outputs.version }}
+      CUSTOM_CODE: ${{ needs.validate.outputs.code }}
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+
+      - name: Apply custom version
+        run: ./scripts/version.sh set "$CUSTOM_VERSION" "$CUSTOM_CODE"
 
       - name: Free disk space
         run: |
@@ -341,10 +369,14 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
       VER: ${{ needs.validate.outputs.version }}
+      CODE: ${{ needs.validate.outputs.code }}
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+
+      - name: Apply custom version
+        run: ./scripts/version.sh set "$VER" "$CODE"
 
       - uses: actions/download-artifact@v4
         with:
@@ -360,7 +392,7 @@ jobs:
           [ "${#apks[@]}" -eq 1 ] || { echo "::error::expected exactly one APK, found ${#apks[@]}"; exit 1; }
           case "${apks[0]}" in *-testkey.apk) echo "::error::refusing to publish a test-key build"; exit 1 ;; esac
 
-      - name: Generate release notes
+      - name: Generate release notes (changelog is optional)
         run: ./scripts/gen-release-notes.sh --out release-notes.md
 
       - name: Publish GitHub Release
